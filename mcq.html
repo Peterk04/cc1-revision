@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CC1 MCQ Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="mcq">
+<div class="wrap">
+  <a class="home" href="index.html">← All decks</a>
+  <header>
+    <h1>Cloud Computing 1 MCQ practice<small>Wording from the Moodle slides and speaker notes</small></h1>
+    <span class="count" id="count"></span>
+  </header>
+  <div class="filters">
+    <select id="chunk" aria-label="Topic"></select>
+    <div class="seg" role="group" aria-label="Card type">
+      <button id="t-all" aria-pressed="true">Both</button>
+      <button id="t-d" aria-pressed="false">Definitions</button>
+      <button id="t-q" aria-pressed="false">Questions</button>
+    </div>
+    <button class="chip samp" id="f-samp" aria-pressed="false">Sample Qs</button>
+    <button class="chip miss" id="f-miss" aria-pressed="false">Missed (0)</button>
+    <button class="chip" id="f-shuf" aria-pressed="false">Shuffle</button>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="card" id="card"></div>
+  <div class="keys">Pick one of four answers. Keys: 1 to 4 (or A to D) pick, Enter next, ← back or undo.</div>
+</div>
+<div class="dock"><div class="in" id="dock"></div></div>
+<script src="data/cards.js"></script>
+<script src="data/mcq.js"></script>
+<script src="js/mcq.js"></script>
+</body>
+</html>

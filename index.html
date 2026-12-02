@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CC1 Revision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cloud Computing 1 revision<small>End-of-semester assessment, SETU Waterford</small></h1>
+  </header>
+  <p class="intro">Two ways to go over the same 184 cards. Every definition and answer comes from the Moodle lecture slides and speaker notes, and each card names its deck and slide.</p>
+  <div class="decks">
+    <a class="deck" href="flashcards.html">
+      <h2>Flashcards</h2>
+      <p>Read the prompt, answer from memory, tap to see the answer. Mark each one Got it or Missed.</p>
+      <span class="go">Open flashcards →</span>
+    </a>
+    <a class="deck" href="mcq.html">
+      <h2>MCQ practice</h2>
+      <p>The same cards as four-option questions. Pick one and the full answer from the card appears.</p>
+      <span class="go">Open MCQ practice →</span>
+    </a>
+  </div>
+  <h2 class="sub">Topics</h2>
+  <ol class="topics" id="topics"></ol>
+</div>
+<script src="data/cards.js"></script>
+<script>
+document.getElementById("topics").innerHTML=CH.slice(1).map(function(n,i){
+  return "<li>"+n+" ("+C.filter(function(c){return c.c===i+1}).length+")</li>";
+}).join("");
+</script>
+</body>
+</html>

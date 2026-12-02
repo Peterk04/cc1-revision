@@ -6,7 +6,9 @@ There are 184 cards across 14 topics. Each card is either a definition or a shor
 
 ## Using it
 
-Download the repo (Code → Download ZIP, or `git clone`) and open `index.html` in a browser. There is no build step and nothing to install. Everything runs offline apart from the web fonts.
+Open it online at **https://peterk04.github.io/cc1-revision/**. It works on a phone.
+
+To use it offline, download the repo (Code → Download ZIP, or `git clone`) and open `index.html` in a browser. There is no build step and nothing to install. Everything runs offline apart from the web fonts.
 
 From the home page:
 

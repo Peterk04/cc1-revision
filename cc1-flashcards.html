@@ -1,0 +1,400 @@
+<title>CC1 Flashcards</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one index card centred in a narrow column, filters above, answer buttons pinned to the bottom for thumbs */
+:root{
+  --bg:#e9edf3; --card:#ffffff; --line:#d5dce6; --ink:#18202b; --muted:#5a6575;
+  --accent:#2d55c8; --accent-soft:#e3e9fb; --sample:#b3362c; --sample-soft:#f8e3e0;
+  --good:#1d7449; --good-soft:#dff1e7; --bad:#a8591a; --bad-soft:#f7e8da;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f131a; --card:#19202b; --line:#2b3442; --ink:#e5e9f0; --muted:#98a3b4;
+  --accent:#86a2ff; --accent-soft:#232f4d; --sample:#ff8073; --sample-soft:#3b2220;
+  --good:#5fd09a; --good-soft:#18342a; --bad:#f2a866; --bad-soft:#3a2a1b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131a; --card:#19202b; --line:#2b3442; --ink:#e5e9f0; --muted:#98a3b4;
+  --accent:#86a2ff; --accent-soft:#232f4d; --sample:#ff8073; --sample-soft:#3b2220;
+  --good:#5fd09a; --good-soft:#18342a; --bad:#f2a866; --bad-soft:#3a2a1b; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:640px;margin:0 auto;padding-block:16px 120px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:1.15rem;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
+.count{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+select,button{font:inherit;color:inherit}
+select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;flex:1 1 100%;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:7px 11px;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.chip.samp[aria-pressed="true"]{border-color:var(--sample);color:var(--sample);background:var(--sample-soft)}
+.chip.miss[aria-pressed="true"]{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+button:focus-visible,select:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;min-height:260px;
+  display:flex;flex-direction:column;gap:12px;cursor:pointer;box-shadow:0 1px 0 var(--line);}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tag{padding:2px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.tag.q{background:var(--good-soft);color:var(--good)}
+.tag.s{background:var(--sample-soft);color:var(--sample)}
+.front{font-size:1.3rem;font-weight:600;line-height:1.35;text-wrap:balance;margin:0}
+.card.open .front{font-size:1rem;color:var(--muted);font-weight:500;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.hint{margin-top:auto;color:var(--muted);font-size:.85rem}
+.back{display:flex;flex-direction:column;gap:6px;font-size:1rem;min-width:0}
+.back p{margin:0}
+.back ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:3px}
+.back b{color:var(--accent);font-weight:600}
+.ref{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:4px}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dock .in{max-width:640px;margin:0 auto;display:flex;gap:8px}
+.dock button{flex:1;border:1px solid var(--line);border-radius:10px;padding:13px 8px;font-size:1rem;font-weight:600;cursor:pointer;background:var(--card)}
+.dock .back-btn{flex:0 0 52px;color:var(--muted)}
+.dock .show{background:var(--accent);color:var(--card);border-color:var(--accent)}
+.dock .miss{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.dock .got{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.done{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;cursor:default}
+.done .big{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums}
+.done .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.done button{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);cursor:pointer;font-weight:600}
+.done button.pri{background:var(--accent);color:var(--card);border-color:var(--accent)}
+.keys{font-size:.75rem;color:var(--muted);text-align:center}
+@media (min-width:560px){select{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Cloud Computing 1 flashcards<small>Wording from the Moodle slides and speaker notes</small></h1>
+    <span class="count" id="count"></span>
+  </header>
+  <div class="filters">
+    <select id="chunk" aria-label="Topic"></select>
+    <div class="seg" role="group" aria-label="Card type">
+      <button id="t-all" aria-pressed="true">Both</button>
+      <button id="t-d" aria-pressed="false">Definitions</button>
+      <button id="t-q" aria-pressed="false">Questions</button>
+    </div>
+    <button class="chip samp" id="f-samp" aria-pressed="false">Sample Qs</button>
+    <button class="chip miss" id="f-miss" aria-pressed="false">Missed (0)</button>
+    <button class="chip" id="f-shuf" aria-pressed="false">Shuffle</button>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="card" id="card" tabindex="0"></div>
+  <div class="keys">Tap the card to show the answer. Keys: space shows, 1 missed, 2 got it, ← back.</div>
+</div>
+<div class="dock"><div class="in" id="dock"></div></div>
+
+<script>
+const CH=["","Cloud concepts","High availability basics","Load balancing, scaling, DNS","Loose coupling and microservices","Messaging: SQS, SNS, MQ, RabbitMQ","Serverless, Lambda, Lambda@Edge","CloudFormation, best practices, DR","Storage","Databases","Containers, Docker, Kubernetes, ECS","Virtualisation","Monitoring and observability","Well-Architected Framework","CDN and CloudFront (may not come up)"];
+const C=[];
+const d=(c,f,b,r)=>C.push({c,t:"d",f,b,r});
+const q=(c,f,b,r,s)=>C.push({c,t:"q",f,b,r,s:!!s});
+
+/* 1 Cloud concepts */
+d(1,"NIST definition of cloud computing","A model for enabling **ubiquitous, convenient, on-demand network access** to a **shared pool of configurable computing resources** (servers, storage, networks, applications, services) that can be **rapidly provisioned and released with minimal management effort** or service provider interaction.\n- 5 essential characteristics, 3 service models, 4 deployment models\n- 3 main resources: compute, storage, network","Cloud Concepts, slide 28");
+d(1,"On-demand self-service","Get resources as and when required, **without human intervention**, through a self-service interface or service catalogue.","Cloud Concepts, 31 to 36");
+d(1,"Broad network access","Accessed **over the network** from many client platforms (desktop, laptop, phone, thin client), from anywhere.","Cloud Concepts, 31 to 36");
+d(1,"Resource pooling","Compute, storage and network are **pooled to serve many consumers** on a **multi-tenant** model. Resources are assigned and reassigned on demand. The consumer **does not know the exact location**.","Cloud Concepts, 31 to 36");
+d(1,"Rapid elasticity","Scale up and down **rapidly without interrupting service**. To the consumer the cloud **appears infinite**.","Cloud Concepts, 31 to 36");
+d(1,"Metered service","Billed on metered usage (**pay per use**). Usage is **monitored and reported**, giving transparency to both provider and consumer.","Cloud Concepts, 31 to 36");
+d(1,"Multitenancy","Multiple independent clients (**tenants**) served using **a single set of resources**.\n- **Virtualisation enables it**: VMs from different clients on the same server with a hypervisor\n- Tenants don't know the exact location of resources","Cloud Concepts, 34");
+d(1,"IaaS","Hire **servers, storage and network**. You deploy and run the **OS and applications**.\n- Scaling and elasticity are **your** job: \"a mini do-it-yourself data center\"\n- Examples: Amazon EC2, S3","Cloud Concepts, 39 to 45");
+d(1,"PaaS","Deploy your own apps on the **provider's platform**. You control the apps and hosting config, not the network, servers, OS or storage.\n- **Elasticity and scalability handled transparently by the platform**\n- Billed for platform components (OS, DB, middleware)\n- Examples: Google App Engine, Microsoft Azure, Red Hat OpenShift, Heroku","Cloud Concepts, 39 to 45");
+d(1,"SaaS","Use the provider's **finished application**; the complete stack is provided.\n- Accessed through a thin client such as a web browser\n- Billed on application usage\n- Examples: Gmail, Dropbox, Salesforce CRM","Cloud Concepts, 39 to 45");
+d(1,"NaaS","An emerging \"X\"aaS for **multi-tenant networking**. VMs connect through virtual switches; DHCP, NAT, load balancing, firewalls, VPNs, VLANs and QoS are offered as a service.","Cloud Concepts, 48");
+d(1,"The 4 deployment models","- **Public**: shared, run by a provider\n- **Private**: dedicated to one enterprise, on-premise or externally hosted\n- **Hybrid**: private plus public\n- **Community**: shared by several organisations with shared concerns","Cloud Concepts, 49 to 52");
+d(1,"Region vs Availability Zone","- **Region**: a geographic location with **at least two AZs**\n- **AZ**: a cluster of data centres, **isolated from failures in other AZs**, connected by low-latency links\n- 225+ edge locations serve Route 53, CloudFront, WAF, Shield","Cloud Concepts, 22, 23");
+q(1,"Name the five NIST essential characteristics and explain three.","- **On-demand self-service**: resources when needed, no human intervention\n- **Broad network access**: over the network from any device\n- **Resource pooling**: shared multi-tenant pool, location unknown\n- **Rapid elasticity**: scale up/down fast, appears infinite\n- **Metered service**: pay per use, monitored and reported","Cloud Concepts, 31 to 36");
+q(1,"Compare IaaS, PaaS and SaaS: what does the consumer manage in each? One example each.","- **IaaS**: you manage OS, apps **and scaling**. EC2\n- **PaaS**: you manage only apps and hosting config; **platform scales**. Google App Engine / Heroku\n- **SaaS**: you manage nothing, just use the app. Gmail / Salesforce","Cloud Concepts, 39 to 45");
+q(1,"Give two cloud challenges from the consumer's side and two from the provider's side.","**Consumer**:\n- Security and regulation\n- Network latency\n- Supportability of legacy apps; interoperability (no standards)\n**Provider**:\n- Service warranty and cost: spare capacity, **SLA penalties**\n- Huge amount of software to manage (unpredictable ROI)\n- No standard cloud access interface","Cloud Concepts, 54, 55");
+q(1,"Give benefits of cloud computing over on-premises.","- **Reduced IT cost**: no up-front capital expenditure, low running costs\n- **Business agility / speed** instead of procurement\n- **Flexible scaling** instead of fixed capacity\n- High availability, global reach, focus on innovation not sysadmin","Cloud Concepts, 12 to 19, 38");
+
+/* 2 HA */
+d(2,"High availability","\"Ensuring that your application's **downtime is minimized** as much as possible, **without the need for human intervention**.\"\n- Availability = 100% minus downtime\n- More availability usually costs more","HA Fault Tolerance, slide 2");
+d(2,"The nines","- 99% = 3.65 days down a year\n- 99.9% = 8.76 hours\n- 99.99% = 52.6 minutes\n- 99.999% = 5.25 minutes","HA Fault Tolerance, slide 3");
+d(2,"RTO","**Recovery Time Objective**: how quickly must the system recover (how long the business can be down).","HA Fault Tolerance, slide 6");
+d(2,"RPO","**Recovery Point Objective**: how much data can you afford to lose.","HA Fault Tolerance, slide 6");
+d(2,"The three factors of availability","- **Fault tolerance**: built-in redundancy of an application's components\n- **Recoverability**: process, policies and procedures to restore service after a catastrophic event\n- **Scalability**: accommodate growth without changing design","HA Fault Tolerance, slide 7");
+d(2,"Single point of failure","\"**Assume everything fails, and design backwards.**\" Add redundancy, e.g. a **standby database** that replicates the data and takes the load if the main one goes offline.","HA Fault Tolerance, 4, 5");
+d(2,"Bare minimum HA solution on AWS","**Multi-AZ.** Multi-Region raises availability but also cost and complexity, so default to one Region.","HA Fault Tolerance, 8, 9");
+d(2,"Inherently HA services vs HA with the right architecture","- **Inherently HA**: S3, DynamoDB, SQS, SNS, ELB, Lambda, Route 53, CloudFront, CloudFormation, CloudWatch, IAM\n- **Need the right architecture**: EC2, VPC, Redshift, ElastiCache, Direct Connect","HA Fault Tolerance, slide 11");
+q(2,"What is high availability? What are RTO and RPO?","- **HA**: minimise downtime as much as possible, without human intervention\n- **RTO**: how fast the system must recover\n- **RPO**: how much data you can afford to lose\n- AWS example: Multi-AZ deployment behind an ELB","HA Fault Tolerance, 2, 6");
+q(2,"Why is HA easier to achieve on AWS than on-premises?","- On-premises HA is **very expensive**, so only for mission-critical apps\n- AWS gives multiple servers, **isolated redundant data centres per AZ**, multiple AZs per Region, Regions worldwide\n- Many **inherently HA** services (S3, SQS, ELB, Lambda)","HA Fault Tolerance, 8, 9, 11");
+q(2,"What are the steps for designing for HA?","- **Design for failure**\n- **Use multiple AZs**\n- **Build for scale**\n- **De-couple components**","HA Fault Tolerance, slide 40");
+
+/* 3 ELB */
+d(3,"Elastic Load Balancing (ELB)","A managed service that **distributes incoming application traffic across multiple EC2 instances**.\n- Recognises and responds to **unhealthy instances**\n- Internet-facing or internal\n- Gets a DNS name","HA Fault Tolerance, 12, 13");
+d(3,"Application Load Balancer (ALB)","**Layer 7** (request level), HTTP/HTTPS. **Content-based routing**; suits containers and microservices.","HA Fault Tolerance, slide 14");
+d(3,"Network Load Balancer (NLB)","**Layer 4** (connection level), TCP. **Extreme performance** (millions of requests a second) and a **static IP**.","HA Fault Tolerance, slide 14");
+d(3,"ELB health checks","An instance must answer with **HTTP 200** to count as healthy. Unhealthy instances stop getting traffic.","HA Fault Tolerance, 15, 16");
+d(3,"Cross-zone load balancing","Spreads traffic **evenly across instances in all AZs**.","HA Fault Tolerance, 15, 16");
+d(3,"Connection draining","Stops sending **new requests** to instances that are de-registering or unhealthy, and lets **in-flight requests finish**. So you can do maintenance without affecting users.","HA Fault Tolerance, 15, 16");
+d(3,"Proxy Protocol and sticky sessions","- **Proxy Protocol**: passes the **client's IP address** to the instance\n- **Sticky sessions**: keep a user on the same instance","HA Fault Tolerance, 15, 16");
+d(3,"Elasticity","An infrastructure that can **expand and contract as capacity needs change**. Scaling is the technique used to achieve it.","HA Fault Tolerance, 18, 19");
+d(3,"Horizontal scaling","**Scaling out or in**: adding or removing instances. AWS example: an **Auto Scaling group**.","HA Fault Tolerance, slide 19");
+d(3,"Vertical scaling","**Scaling up or down**: changing the **instance size** (e.g. t2.micro to m5.large, or RDS at the push of a button).","HA Fault Tolerance, slide 19");
+d(3,"Elastic IP","A **static IP** you can move to a replacement instance, **masking a failure** from clients.","HA Fault Tolerance, slide 22");
+d(3,"Route 53","A **highly available, scalable cloud DNS**.\n- Translates names to IPs\n- Routes to **healthy endpoints** using health checks\n- Registers domains\n- Policies: simple, weighted round robin, latency, geolocation, geoproximity, **failover**, multivalue\n- Fails over between Regions in multi-Region HA","HA Fault Tolerance, 24 to 26");
+q(3,"MCQ: For ELB round robin to work, what must the instances' security group allow?","**It must accept traffic from the ELB's security group** (answer c). The instances can sit in private subnets with no public IP.","Moodle sample sheet",true);
+q(3,"What does Elastic Load Balancing do? Name three features.","- Distributes incoming traffic across multiple EC2 instances (and AZs)\n- **Health checks** (HTTP 200), routes away from unhealthy instances\n- **Cross-zone load balancing**\n- **Connection draining**, sticky sessions, Proxy Protocol","HA Fault Tolerance, 12 to 16");
+q(3,"Compare the ALB and the NLB.","- **ALB**: Layer 7, HTTP/HTTPS, content-based routing, good for microservices/containers\n- **NLB**: Layer 4, TCP, extreme performance, static IP","HA Fault Tolerance, slide 14");
+q(3,"Explain horizontal vs vertical scaling with an AWS example of each.","- **Horizontal** (out/in): add/remove instances. **Auto Scaling group** behind an ELB\n- **Vertical** (up/down): bigger/smaller instance. Change EC2 instance type, or resize RDS\n- Both achieve **elasticity**","HA Fault Tolerance, 18, 19");
+
+/* 4 Loose coupling */
+d(4,"Loose coupling","Design with **independent components** and reduce interdependencies, so the **change or failure of one component does not affect the others**.\n- Main tools: **load balancers** and **message queues**\n- \"The more loosely your system is coupled, the more easily it scales and the more fault-tolerant it can be.\"","HA Fault Tolerance, 60 to 62");
+d(4,"Tight coupling (example)","Components call each other directly. If **one app server dies, every web server that calls it gets errors**.","HA Fault Tolerance, 60 to 62");
+d(4,"Design services, not servers","- Persistent servers → **serverless** at time of need\n- Apps talking directly → **message queues**\n- Static assets on instances → **S3**\n- Servers handling login/state → **managed AWS services**","HA Fault Tolerance, slide 63");
+d(4,"SOA (service-oriented architecture)","Application components **provide services to other components via a communications protocol**. Services are **self-contained units of functionality**; OS, language and location are abstracted. Goal: looser coupling than a monolith.","HA Fault Tolerance, slide 64");
+d(4,"Microservice","**Small, fine-grained, independent processes** in an SOA. Each does **one small task**; they communicate using **language-agnostic APIs** (JSON, REST).","HA Fault Tolerance, 65 to 68");
+d(4,"Stateless servers","Keep session state **off the server** (in **ElastiCache or DynamoDB**) instead of sticky sessions, so **any server can take over** and Auto Scaling is easy.","HA Fault Tolerance, 69 to 71");
+q(4,"What is loose coupling? Name two AWS ways to achieve it.","- Independent components; failure or change of one doesn't affect others\n- **Elastic Load Balancer** between tiers\n- **SQS queue** between producer and consumer\n- Scales more easily, more fault tolerant","HA Fault Tolerance, 60 to 62");
+q(4,"What is a microservice and what advantages does it have over a monolith?","Small independent process doing one task, talks over language-agnostic APIs (REST/JSON).\n- Smaller parts to iterate on\n- Reduced test surface, **lower risk of change**\n- Each part **scales horizontally on its own**\n- **Graceful degradation**, no cascading failures\n- e.g. Netflix after its data-centre outage","HA Fault Tolerance, 65 to 68");
+q(4,"Give microservice best practices.","- The interface is a **contract**; simple API\n- Technology-agnostic\n- **Design with failure in mind**\n- Monitor your environment\n- **Treat servers as stateless**","HA Fault Tolerance, 69 to 71");
+
+/* 5 Messaging */
+d(5,"Why use messaging?","- Get data from A to B\n- **Decouple** publishers and consumers\n- Queue for later delivery\n- **Asynchronous** processing\n- Load balancing and scalability","HA Fault Tolerance, slide 96");
+d(5,"Amazon SQS","A **fully managed message queueing service** that transmits any volume of messages at any throughput \"**without losing messages or requiring other services to be always available**.\"\n- Queue = **buffer between senders and receivers**\n- Messages up to 256 KB\n- **Pull** (consumers poll); multiple readers and writers","HA Fault Tolerance, slide 72");
+d(5,"SQS Standard queue","**At-least-once** delivery, **best-effort ordering**, near-unlimited throughput.","HA Fault Tolerance, slide 73");
+d(5,"SQS FIFO queue","**Exactly-once** processing, **no duplicates**, **order kept**. Throughput limited (300 sends/receives/deletes a second).","HA Fault Tolerance, slide 73");
+d(5,"SQS visibility timeout","**Prevents multiple components processing the same message.** A received message is locked (invisible) while processed; the consumer **deletes** it when done. If processing fails, the lock expires and the message **becomes visible again** (fault tolerance).","HA Fault Tolerance, slide 77");
+d(5,"SQS dead-letter queue (DLQ)","\"**A queue of messages that could not be processed.**\"\n- Receives a message after the **maximum number of processing attempts**\n- **Sidelines and isolates** unprocessable messages for analysis\n- **Restores message flow when FIFO is enabled**\n- A normal SQS queue in the **same account and Region**","HA Fault Tolerance, slide 81; notes 67");
+d(5,"Queuing chain pattern","**Queues between processing stages** allow asynchronous processing. Add workers to process in parallel; Auto Scaling removes them when the queue is empty.","HA Fault Tolerance, slide 74");
+d(5,"Amazon SNS","Send **notifications to subscribers**. Publishers send to a **topic**; every subscriber gets a copy (**push**).\n- Subscribers: email, HTTP/HTTPS, SMS, **SQS**, mobile push, **Lambda**\n- Order not guaranteed, no recall, 256 KB max","HA Fault Tolerance, 84 to 86");
+d(5,"SNS vs SQS","- Persistence: SNS **no**, SQS **yes**\n- Delivery: SNS **push**, SQS **poll**\n- Model: SNS **publish/subscribe**, SQS **send/receive**\n- Distribution: SNS **one to many**, SQS **one to one**","HA Fault Tolerance, slide 89");
+d(5,"Fan-out","**One SNS topic sends the same event to several SQS queues**, each processed separately. e.g. an image upload goes to thumbnail, mobile and web-size queues.","HA Fault Tolerance, slide 90");
+d(5,"Amazon MQ","A **managed message broker for Apache ActiveMQ**. Supports standard protocols (JMS, NMS, AMQP, STOMP, MQTT, WebSocket) so **no need to rewrite existing messaging code**. HA; payloads up to 32 MB.","HA Fault Tolerance, 93, 94");
+d(5,"RabbitMQ basics","An **AMQP message broker** (port 5672). Publishers send to **exchanges**, which route to **queues** using **bindings**. OpenStack components talk through it.","HA Fault Tolerance, 97 to 104");
+d(5,"RabbitMQ exchange types","- **Direct**: exact routing key match (unicast)\n- **Fanout**: every bound queue, key ignored (broadcast)\n- **Topic**: pattern match on key (multicast, pub/sub)\n- **Headers**: routes on header attributes","HA Fault Tolerance, 97 to 104");
+q(5,"What is the purpose of the dead-letter queue in Amazon SQS?","A queue of messages that **could not be processed**.\n- Message moves there after the **max number of receive/processing attempts**\n- **Isolates** bad messages so they don't block or keep failing in the main queue\n- Lets you **analyse** them later to find the bug\n- **Restores message flow** in FIFO queues\n- Same account and Region as the source queue","HA Fault Tolerance, 81; notes 67",true);
+q(5,"What is the SQS visibility timeout and why is it needed?","- Hides a message once a consumer receives it\n- **Stops two consumers processing the same message**\n- Consumer deletes it after success\n- If it fails, the timeout expires and the message reappears for another try (**fault tolerance**)","HA Fault Tolerance, slide 77");
+q(5,"Compare SNS and SQS and explain fan-out.","- SNS: push, pub/sub, one to many, **no persistence**\n- SQS: poll, one to one, **stores messages**\n- **Fan-out**: SNS topic → several SQS queues, so each queue keeps its own copy until processed (e.g. thumbnail + resize workers)","HA Fault Tolerance, 89, 90");
+q(5,"Standard vs FIFO queues.","- **Standard**: at-least-once, best-effort order, high throughput\n- **FIFO**: exactly-once, order kept, no duplicates, limited throughput (300/s)","HA Fault Tolerance, slide 73");
+q(5,"What are the benefits of SQS?","- **Scalable**: millions of messages\n- **Reliable**: stored redundantly across servers and data centres\n- Simultaneous read and write\n- **Secure**: API credentials needed\n- Decouples components (buffer)","HA Fault Tolerance, slide 75");
+
+/* 6 Serverless */
+d(6,"Serverless computing","A cloud execution model where **the provider acts as the server and dynamically manages allocation of machine resources**. Pricing based on **resources actually consumed**, not pre-purchased capacity. Server management and capacity planning are **hidden from the developer**.","Serverless Computing, slide 2");
+d(6,"AWS Lambda","\"**Run code without provisioning or managing servers.**\"\n- Runs only when needed, **scales automatically**\n- **Pay only for compute time**, nothing when idle\n- AWS does server/OS maintenance, provisioning, scaling, monitoring, logging\n- Triggered by **events**: S3, DynamoDB, API Gateway, SNS, schedules","Serverless Computing, 10 to 18");
+d(6,"Lambda handler: event and context","- **event**: the input data\n- **context**: runtime information","Serverless Computing, 10 to 18");
+d(6,"Lambda configuration and pricing","- Memory **128 MB to 10 GB** (cost rises with memory)\n- Timeout\n- Charged on **requests and duration**","Serverless Computing, 10 to 18");
+d(6,"Lambda execution role","What **the function itself may do** (IAM role). At minimum: write to **CloudWatch Logs**.","Serverless Computing, 24 to 27");
+d(6,"Lambda resource (function) policy","Lets **an event source invoke the function**. Created automatically when you add a trigger.","Serverless Computing, 24 to 27");
+d(6,"Amazon API Gateway","Create, publish, maintain, monitor and **secure APIs at any scale**.\n- Fully managed, \"**a front door**\" to data, logic and services\n- Back ends on EC2 or Lambda; no minimum fees\n- RESTful and WebSocket APIs, auth, API keys, monitoring","Serverless Computing, 36 to 39");
+d(6,"REST API vs HTTP API (API Gateway)","- **REST API**: more features (API keys, per-client throttling, request validation, WAF)\n- **HTTP API**: minimal and **cheaper**","Serverless Computing, 36 to 39");
+d(6,"AWS SAM","Open-source framework for **serverless apps as infrastructure as code**. The SAM template is an **extension of CloudFormation** with shorter syntax; the SAM CLI develops, tests locally and deploys.","Serverless Computing, slide 40");
+d(6,"S3 pre-signed URL","Gives **time-limited** upload or download access **without AWS credentials**.","Serverless Computing, 20 to 23");
+d(6,"CORS (S3)","Lets a **web page from one domain use resources in your bucket** (another domain).","Serverless Computing, 20 to 23");
+d(6,"Lambda@Edge","\"Lets you **run Lambda functions to customize content that CloudFront delivers**, executing the functions in **AWS locations closer to the viewer**.\" Runs in response to CloudFront events, **no servers to manage**.","CDN, slide 28");
+d(6,"The 4 Lambda@Edge trigger points","- **Viewer request**: after CloudFront receives the viewer's request\n- **Origin request**: before CloudFront forwards to the origin\n- **Origin response**: after CloudFront gets the origin's response\n- **Viewer response**: before CloudFront returns it to the viewer","CDN, slide 28");
+q(6,"What does Lambda@Edge do and what advantages does it offer?","Runs Lambda functions **at CloudFront edge locations** to customise the content CloudFront delivers, triggered by viewer/origin request and response events.\n- **Lower latency**: code runs close to the user\n- **No servers** to provision or manage, scales automatically\n- **Customise requests and responses at the edge** (e.g. redirects, headers, A/B testing)\n- Less load on the origin","CDN, slides 27, 28",true);
+q(6,"What is serverless computing? Give three benefits of AWS Lambda.","Provider manages the servers and allocates resources dynamically; you pay for what you consume.\n- **No servers to manage** (AWS patches, provisions, monitors)\n- **Automatic scaling**\n- **Pay only for compute time**\n- Event-driven, built-in HA","Serverless Computing, 2, 10 to 18");
+q(6,"Lambda execution role vs resource policy?","- **Execution role**: what the function is allowed to do (e.g. write CloudWatch Logs, read S3)\n- **Resource policy**: who/what may **invoke** the function (e.g. S3, API Gateway); added automatically with a trigger","Serverless Computing, 24 to 27");
+q(6,"What does API Gateway do?","- Fully managed service to create, publish, monitor and secure APIs\n- **Front door** to back ends like **Lambda** or EC2\n- REST/WebSocket, auth, API keys, throttling\n- No minimum fees","Serverless Computing, 36 to 39");
+
+/* 7 CloudFormation */
+d(7,"AWS CloudFormation","**Infrastructure as code.** \"You have your **entire infrastructure saved in a template**, which you can roll out when you need it.\" If a test goes wrong, adjust the template and relaunch; take it down when done.\n- Key service for **change management** (Reliability pillar)\n- SAM templates extend it","Speaker notes 7; Well-Architected 13");
+d(7,"Template and stack","- **Template**: JSON or YAML file describing the resources\n- **Stack**: the set of resources a template creates; delete the stack to remove them all\n(from the labs, not the slides)","HA lab");
+d(7,"The 10 AWS best practices","1 Enable scalability\n2 Automate your environment\n3 Treat resources as disposable\n4 Use loosely coupled components\n5 Design services, not servers\n6 Choose the right database solution\n7 Avoid single points of failure\n8 Optimise for cost\n9 Use caching\n10 Secure your entire infrastructure","Serverless Computing, 46 to 59");
+d(7,"Best practice: treat resources as disposable","- **Automate deployment** of new resources with **identical configurations**\n- Terminate unused resources\n- Avoid hard-coded IPs\n- Test updates on new resources, then replace the old ones","Serverless Computing, 46 to 59");
+d(7,"Best practice: automate your environment","Anti-pattern: users tell an admin a server is down.\nBest practice: **CloudWatch** detects the unhealthy instance and **Auto Scaling launches an identical one**.","Serverless Computing, 46 to 59");
+d(7,"DR: Backup and restore","Backups kept in **S3**; after the disaster **rebuild with AMIs and CloudFormation**, then switch DNS. **Simple and extremely cost effective**; highest RTO/RPO.","Well-Architected, 15 to 29");
+d(7,"DR: Pilot light","**Core data replicated**, the rest off or small. Start it in minutes and resize to production. Very cost effective.","Well-Architected, 15 to 29");
+d(7,"DR: Fully working low-capacity standby","**Everything runs 24/7 but small**; can take some production traffic at any time, then scales up.","Well-Architected, 15 to 29");
+d(7,"DR: Multi-site active-active","**Full capacity in both sites**; can take all the load at any moment. Lowest RTO (time to fail over), most expensive.","Well-Architected, 15 to 29");
+q(7,"Briefly describe the benefits of using AWS CloudFormation to build a Development and a Production environment from one template.","CloudFormation is infrastructure as code: the whole environment is described in one template.\n- **Identical environments every time**, no manual config mistakes\n- What you **test in Dev is exactly what runs in Prod**\n- **Fast to create and tear down** (delete the stack) to save cost\n- Easy to **rebuild for DR**\n- Templates **version controlled** like code","Speaker notes 7; best practices 2, 3",true);
+q(7,"Describe the four DR patterns, cheapest first, and how RTO/RPO changes.","- **Backup and restore**: cheapest, highest RTO/RPO\n- **Pilot light**: core data replicated, start the rest\n- **Low-capacity standby**: all running small, scale up\n- **Multi-site active-active**: full capacity both sides, lowest RTO/RPO, most expensive\n- **Route 53** switches DNS in each","Well-Architected, 15 to 29");
+q(7,"Pick three of the ten best practices: anti-pattern vs best practice.","- **Enable scalability**: admin launches a server by hand → **Auto Scaling** adds one before capacity is reached\n- **Loosely coupled components**: tiers call each other directly → **load balancer** between tiers\n- **Use caching**: every request hits the origin → **CloudFront** for lower latency and cost","Serverless Computing, 46 to 59");
+
+/* 8 Storage */
+d(8,"Amazon S3","**Object storage** in buckets.\n- **Virtually unlimited** storage; one object up to **5 TB**\n- **11 nines durability**, stored redundantly across at least 3 AZs\n- Uses: app assets, static web hosting, backup and DR, big data staging\n- Pay per GB-month, requests, transfer out (in is free)","AWS Storage, 3 to 9");
+d(8,"S3 storage classes","Standard, Intelligent-Tiering, Standard-IA, **One Zone-IA** (1 AZ), the **Glacier** classes.","AWS Storage, 10, 11");
+d(8,"S3 lifecycle rules","- **Transition actions** move objects to another storage class\n- **Expiration actions** delete them\n- No change to the application\n- e.g. move logs to Standard-IA after 30 days, Glacier after 90, delete after a year","AWS Storage, slide 12");
+d(8,"S3 versioning","Protects against **accidental overwrites and deletes** by keeping old versions.","AWS Storage, slide 48");
+d(8,"S3 multipart upload","For files over **100 MB**: parts upload **in parallel**, pause and resume, **only a failed part is resent**.","AWS Storage, slide 51");
+d(8,"S3 Transfer Acceleration","Uses **edge locations** to speed up uploads.","AWS Storage, slide 52");
+d(8,"Block vs object storage","To change one character in a 1 GB file: **block** storage changes one block; **object** storage must **rewrite the whole object**.","AWS Storage, slide 15");
+d(8,"Amazon EBS","**Block-level storage volumes attached to an EC2 instance.**\n- Replicated automatically **within its AZ**\n- Point-in-time **snapshots to S3**\n- **Persists independently** of the instance\n- Uses: boot volumes, file systems, databases","AWS Storage, 16 to 21");
+d(8,"Amazon EFS","**Shared file storage (NFSv4) for Linux EC2.** Petabyte-scale, elastic; **many instances in several AZs** mount it (one mount target per AZ).","AWS Storage, 23 to 26");
+d(8,"S3 Glacier","**Data archiving** at extremely low cost, 11 nines durability.\n- Retrieval: expedited 1 to 5 min, standard 3 to 5 h, bulk 5 to 12 h\n- Vault Lock for compliance; AES-256\n- Replaces magnetic tape","AWS Storage, 28 to 30");
+d(8,"De-duplication","**Eliminates duplicated data** to save storage space.","Storage, slide 1");
+d(8,"Copy-on-write","Tasks **share one copy through pointers**; a private copy is made **only when one first modifies** the data.\n- Used for **snapshots** (LVM, ZFS, Btrfs), qcow2 disk images, Live CDs","Storage, slides 2, 3");
+q(8,"MCQ: Which service gives large-scale storage capacity and performance?","**Amazon S3** (virtually unlimited, 11 nines durability). My reading of the options; Moodle gives no answer key.","Moodle sample sheet",true);
+q(8,"Compare S3, EBS and EFS with a use case each.","- **S3**: object storage, unlimited, 11 nines. Static website, backups\n- **EBS**: block volume for **one EC2 instance** in one AZ. Boot volume, database\n- **EFS**: shared NFS file system, **many instances across AZs**. Shared web content","AWS Storage, 3 to 26");
+q(8,"What is an S3 lifecycle policy? Give an example.","Rules that automatically **transition** objects to cheaper classes or **expire** (delete) them.\n- e.g. logs → Standard-IA at 30 days → Glacier at 90 → delete at 365\n- Saves cost with no app change","AWS Storage, slide 12");
+q(8,"Explain copy-on-write and where it is used.","- Several users share one copy via pointers\n- A private copy is made only on the **first write**\n- Saves space and time\n- Used in snapshots (LVM, ZFS, Btrfs), qcow2 images, Live CDs","Storage, slides 2, 3");
+
+/* 9 Databases */
+d(9,"Managed vs unmanaged database","- **Unmanaged** (e.g. DB on EC2): **you** handle scaling, fault tolerance, availability\n- **Managed**: these are **built into the service**","AWS Databases, slide 2");
+d(9,"Amazon RDS","A **managed service to set up and operate a relational database** in the cloud. AWS does OS and DB installs and patches, **backups, HA and scaling**; you optimise the app.\n- Engines: MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Aurora","AWS Databases, 4, 5");
+d(9,"RDS Multi-AZ","**Synchronous** replication to a **standby in another AZ**, which takes over on failure. Purpose: **high availability**.","AWS Databases, 8, 9");
+d(9,"RDS read replicas","**Asynchronous** replication; **offload read queries** for read-heavy workloads; can be promoted to primary. Up to 5 (RDS), 15 (Aurora). Purpose: **scaling reads**.","AWS Databases, slide 10");
+d(9,"Sharding","**Split data into chunks across databases.** Improves **write** performance.","HA Fault Tolerance, 27 to 33");
+d(9,"Amazon Aurora","Enterprise-class, **MySQL and PostgreSQL compatible**. Automates provisioning, patching, backup, recovery, failure detection and repair.","AWS Databases, slide 25");
+d(9,"Aurora Serverless","**Starts, scales and shuts down automatically.** Suits intermittent workloads.","HA Fault Tolerance, 27 to 33");
+d(9,"Amazon DynamoDB","A **fast, flexible NoSQL database for any scale**.\n- Virtually unlimited storage; items can have **different attributes**\n- Low-latency queries, scalable throughput\n- Tables, items, attributes","AWS Databases, 14, 15");
+d(9,"DynamoDB primary key","Either a **partition key**, or a **partition key plus sort key**. Choose a partition key with **many distinct values** to avoid hot partitions.","AWS Databases; HA 32 to 39");
+d(9,"Relational vs non-relational","- Storage: **rows and columns** vs key-value, document, graph\n- Schema: **fixed** vs **dynamic**\n- Query: **SQL** vs collections of documents\n- Scaling: **vertical** vs **horizontal**","AWS Databases, slide 13");
+d(9,"RDS Proxy","**Pools connections**, cuts failover time by up to 66%, IAM auth with credentials in Secrets Manager.","AWS Databases, 30 to 33");
+d(9,"Automated backups vs snapshots","- **Automated backups**: point-in-time restore, kept 7 days by default (up to 35)\n- **Snapshots**: manual, kept until you delete them, can be shared","AWS Databases, slide 34");
+d(9,"Purpose-built databases","DocumentDB (documents), Keyspaces (Cassandra), **Neptune** (graph: social networks, fraud), **Timestream** (time series: IoT), MemoryDB (in-memory), Redshift (data warehouse). DMS migrates databases.","AWS Databases, 18 to 41");
+q(9,"Compare RDS Multi-AZ deployment with read replicas.","- **Multi-AZ**: **synchronous** copy to a standby in another AZ, automatic failover. For **HA**; standby doesn't serve reads\n- **Read replicas**: **asynchronous** copies that **serve reads**. For **performance/scaling**; can be promoted","AWS Databases, 8 to 10");
+q(9,"Compare relational and non-relational databases with an AWS example of each.","- **Relational**: tables, fixed schema, SQL, scales vertically. **RDS / Aurora**\n- **Non-relational**: key-value/document, dynamic schema, scales horizontally. **DynamoDB**","AWS Databases, 13 to 15");
+q(9,"Benefits of a managed database like RDS over running one on EC2?","- AWS does **patching, backups, HA, scaling**\n- **Multi-AZ** failover and **read replicas** at a click\n- You focus on optimising the application\n- On EC2 you handle all of it yourself","AWS Databases, 2 to 10");
+
+/* 10 Containers */
+d(10,"Container","A method of **operating-system virtualisation**. Repeatable and self-contained; software **runs the same on a laptop, in test and in production**; launches and stops faster than VMs.","AWS Containers, 3 to 5");
+d(10,"Containers vs VMs","- **VM**: each has its **own guest OS** on a **hypervisor**\n- **Container**: **share one host OS** through the Docker engine, so many fit on one instance; lighter and faster","AWS Containers, 3 to 5");
+d(10,"Advantages of containers","Agile creation and deployment; **CI/CD with easy rollbacks** (immutable images); Dev and Ops separation; **environmental consistency**; **portability** across clouds and OSs; app-centric management; loosely coupled microservices; resource isolation.","Intro to Docker & K8s, slide 2");
+d(10,"Docker","An open platform for **developing, shipping and running applications**, **separating apps from infrastructure**.\n- Client-server: client talks to the **Docker daemon** over a REST API\n- No more \"it worked on my machine\"","Intro to Docker & K8s, 3 to 6");
+d(10,"Image, Dockerfile, registry","- **Image**: read-only template a container is created from\n- **Dockerfile**: instructions that build the image\n- **Registry**: where images are stored (Docker Hub, **ECR**)","Intro to Docker & K8s, 3 to 6");
+d(10,"Container orchestration","**Managing the lifecycles of containers** in large, dynamic environments: fault tolerance, on-demand scaling, resource use, service discovery, external access, zero-downtime updates. Groups hosts into a **cluster**. e.g. Kubernetes, ECS, Docker Swarm.","Intro to Docker & K8s, 7, 8");
+d(10,"Kubernetes","\"An open-source system for **automating deployment, scaling, and management of containerized applications**.\"\n- Service discovery and load balancing\n- Storage orchestration\n- Automated rollouts and rollbacks\n- Automatic bin packing\n- **Self-healing**\n- Secret and config management","Intro to Docker & K8s, 10, 11");
+d(10,"Kubernetes control plane (master)","- **API server**\n- **Scheduler**: puts pods on nodes\n- **Controller manager**: control loops make current state match **desired state**\n- **etcd**: key-value store of cluster state","Intro to Docker & K8s, 13 to 25");
+d(10,"Kubernetes worker node","- **kubelet**: agent that manages the node's containers\n- **kube-proxy**: network rules\n- **Container runtime** (containerd)","Intro to Docker & K8s, 13 to 25");
+d(10,"Pod","The **basic scheduling unit**: one or more co-located containers sharing **one IP**.","Intro to Docker & K8s, 13 to 25");
+d(10,"Kubernetes Service, Deployment, Ingress","- **Deployment / ReplicaSet**: keeps N replicas running\n- **Service**: stable way to expose a set of pods, with **load balancing and discovery**\n- **Ingress**: external access, SSL termination, routing","Intro to Docker & K8s, 13 to 25");
+d(10,"Amazon ECS","A highly scalable, fast **container management service that orchestrates Docker containers on a cluster**. Main choice: the **launch type** (EC2 or Fargate).","AWS Containers, 6 to 16");
+d(10,"ECS EC2 launch type vs Fargate","- **EC2**: **you manage** the container instances, Docker engine, guest OS. More granular control\n- **Fargate**: **serverless**, AWS manages hosts; each task has its own isolation boundary (no shared kernel, CPU, memory, network)","AWS Containers, 6 to 16");
+d(10,"ECS terms","- **Task definition**: JSON blueprint for up to 10 containers\n- **Task**: running instance of a task definition\n- **Service**: keeps N tasks running\n- **Container agent**: on each instance, reports to ECS\n- **EKS** = Kubernetes on AWS; **ECR** = Docker image registry","AWS Containers, 6 to 16");
+q(10,"Compare containers and virtual machines.","- VMs: own guest OS each, run on a hypervisor, heavier, slower to start\n- Containers: share the host OS kernel via Docker engine, lightweight, start fast, many per host\n- Both give isolation; containers give **portability and consistency**","AWS Containers, 3 to 5");
+q(10,"What does Kubernetes provide? Name four features.","Open-source system automating deployment, scaling and management of containerised apps.\n- Service discovery and load balancing\n- Automated rollouts and rollbacks\n- **Self-healing**\n- Automatic bin packing; secret/config management","Intro to Docker & K8s, 10, 11");
+q(10,"ECS: compare the EC2 and Fargate launch types.","- **EC2**: you run and patch the instances; more control\n- **Fargate**: serverless, no instances to manage, pay per task, strong per-task isolation","AWS Containers, 6 to 16");
+
+/* 11 Virtualisation */
+d(11,"Hypervisor","\"Software that allows **multiple operating systems to run concurrently on a physical machine** and to interact directly with the physical hardware.\"\n- **Kernel**: process creation, scheduling, I/O\n- **VMM** per VM: makes the hardware look like a whole machine (CPU, memory, I/O)","Virtualisation, slide 2");
+d(11,"Type 1 vs Type 2 hypervisor","- **Type 1 (bare metal)**: is itself an OS, installs on x86 hardware, needs certified hardware\n- **Type 2 (hosted)**: runs as an **application on a host OS**, relies on it for device support","Virtualisation, slide 3");
+d(11,"Benefits of virtualisation","- **Server consolidation**\n- **Isolation**: one VM crashing doesn't affect others\n- **Encapsulation**: a VM is a portable package\n- **Hardware independence**\n- **Reduced cost**: space, power, cooling, hardware","Virtualisation, slide 5");
+d(11,"Why x86 was hard to virtualise","The OS expects **Ring 0**. Some sensitive instructions (e.g. **POPF**) **don't trap** in a lower ring, they're silently ignored. So x86 failed the **Popek and Goldberg** requirements.","Virtualisation, 6 to 8");
+d(11,"Popek and Goldberg requirements","- **Equivalence**\n- **Resource control (safety)**\n- **Efficiency**","Virtualisation, 6 to 8");
+d(11,"Full virtualisation with binary translation","The VMM in Ring 0 **translates non-virtualisable kernel instructions on the fly** (cached); user code runs directly. **Guest OS unaware and unmodified.** e.g. VMware ESXi, Hyper-V.","Virtualisation, 9 to 13");
+d(11,"Paravirtualisation","The **guest kernel is modified** (hypercalls) so it knows it's virtualised; no binary translation. Lower overhead, but **closed OSs like Windows can't be modified**. e.g. Xen, KVM.","Virtualisation, 14, 15");
+d(11,"Hardware-assisted virtualisation","A **hypervisor-aware CPU** (Intel VT-x, AMD-V). Hypervisor in **root mode**, guest in **guest mode**; privileged calls **trap automatically** (VM exit / VM entry). No BT or paravirtualisation needed. State kept in VMCS/VMCB.","Virtualisation, 16 to 20");
+d(11,"Shadow page tables vs EPT/RVI","- **Shadow page tables**: software, trap guest page-table access, expensive\n- **EPT** (Intel) / **RVI/NPT** (AMD): hardware second-level translation, up to 42% faster","Virtualisation, 24 to 27");
+d(11,"IOMMU","Maps device addresses to physical memory (Intel VT-d); lets VMs use devices directly via **DMA (PCI passthrough)**.","Virtualisation, 28, 29");
+q(11,"What is a hypervisor? Compare Type 1 and Type 2.","Software letting multiple OSs run at once on one physical machine.\n- **Type 1**: bare metal, runs directly on hardware (ESXi, Xen)\n- **Type 2**: hosted, runs as an app on a host OS (VirtualBox)\n(the example products are not on the slides)","Virtualisation, 2, 3");
+q(11,"Why was x86 hard to virtualise and what are the three techniques used?","Some sensitive instructions don't trap outside Ring 0, failing Popek and Goldberg.\n- **Full virtualisation with binary translation**\n- **Paravirtualisation** (modified guest)\n- **Hardware-assisted** (VT-x / AMD-V)","Virtualisation, 6 to 20");
+
+/* 12 Monitoring */
+d(12,"Metrics, monitoring, alerting","- **Metrics**: raw measurements of resource usage or behaviour\n- **Monitoring**: collecting, aggregating and analysing those values to improve awareness\n- **Alerting**: the responsive part that acts on changes in metric values","Monitoring, slide 2");
+d(12,"Four golden signals","**Latency, traffic, errors, saturation** (Google SRE).","Monitoring, slide 8");
+d(12,"What monitoring answers","**What's broken** (the symptom) and **why** (the cause).\nMonitor host (CPU, memory, disk), application (errors, latency) and network (packet loss, bandwidth) metrics.","Monitoring, 6, 7");
+d(12,"Observability","From control theory: \"a measure of **how well internal states of a system can be inferred from knowledge of its external outputs**.\"\n- **Monitoring enables failure detection; observability helps understand the system**, including unknown failures","Monitoring, 21 to 23");
+d(12,"Three pillars of observability","- **Traces**: a single request across services (parent span + child spans)\n- **Metrics**: measurement over an interval (timestamp, name, value, dimensions)\n- **Logs**: records of events at discrete points in time","Monitoring, 21 to 23");
+d(12,"OpenTelemetry","Open standards to **generate, export and collect telemetry**. Instrumentation = adding its libraries to code. Components: instrumentation library, **Collector**, exporters.","Monitoring, 17 to 19");
+d(12,"ELK and Prometheus","- **ELK**: Elasticsearch (search/analysis), Logstash (log aggregation), Kibana (visualisation)\n- **Prometheus**: scrapes metrics, **Grafana** visualises","Monitoring, 20, 24");
+d(12,"Amazon CloudWatch","AWS observability service: **metrics, logs, alarms** (fire on a threshold), **dashboards**, EventBridge events. e.g. CPU > 80% alarm → SNS email + Auto Scaling.","CloudWatch tutorial (Labs)");
+q(12,"Monitoring vs observability? Name the three pillars.","- **Monitoring**: collect and analyse metrics to **detect failures** (known problems)\n- **Observability**: infer internal state from outputs, to **understand** the system and unknown failures\n- Pillars: **traces, metrics, logs**","Monitoring, 2, 21 to 23");
+q(12,"What challenges do highly distributed architectures create for monitoring?","- Work is **decoupled** from the underlying resources\n- **More network communication**\n- More **partitioned** functionality\n- Units are **short-lived and ephemeral**\n- Microservices: granularity, polyglot tech, container-aware monitoring","Monitoring, 9 to 15");
+q(12,"What challenges does the cloud bring to application performance monitoring?","- Legacy tools lose analysis when apps become **many-to-one on virtualised hardware**\n- Limited visibility between VMs on one host\n- Limited physical-to-virtual visibility\n- VMM impact, mobility, BYOD","Monitoring, 3, 5");
+
+/* 13 Well-Architected */
+d(13,"AWS Well-Architected Framework","Helps cloud architects build the most **secure, high-performing, resilient and efficient** infrastructure. A **set of questions** from AWS experts so you think critically about your architecture. No implementation details; has Lenses, Labs and the WA Tool.","Well-Architected, 2 to 4");
+d(13,"The six pillars","- **Security**: protect information and systems\n- **Reliability**: recover from failure, mitigate disruption\n- **Performance efficiency**: use resources efficiently\n- **Cost optimisation**: eliminate unneeded expense\n- **Operational excellence**: manage and monitor\n- **Sustainability**: energy reduction and efficiency","Well-Architected, slide 6");
+d(13,"Security pillar design principles","Apply security **at all layers**; **enable traceability**; **automate responses** to security events; focus on securing your system; **automate security best practices**.","Well-Architected, 7 to 10");
+d(13,"Reliability pillar design principles","**Test recovery procedures**; **automatically recover from failure**; **scale horizontally**; **stop guessing capacity**; **manage change in automation**.","Well-Architected, 11, 12");
+q(13,"Name the six pillars and what each means in a phrase.","Security (protect), Reliability (recover), Performance efficiency (use resources well), Cost optimisation (no waste), Operational excellence (run and monitor), Sustainability (less energy).","Well-Architected, slide 6");
+q(13,"Give three design principles of the Reliability pillar.","- Test recovery procedures\n- Automatically recover from failure\n- Scale horizontally\n- Stop guessing capacity\n- Manage change in automation (e.g. **CloudFormation**)","Well-Architected, 11 to 13");
+
+/* 14 CDN */
+d(14,"CDN","**Replicates customers' content on servers close to users.** Chooses a server (lowest load, best performance) and directs clients by **anycast, HTTP redirect or DNS**. Caches content, reduces load on the origin.","CDN, 11 to 13, 19");
+d(14,"Reverse proxy vs forward proxy","- **Reverse**: acts for the **origin server** (client unaware): load balancing, caching/compression/SSL offload, security\n- **Forward**: acts for the **client**","CDN, 9, 10");
+d(14,"Anycast","**One IP advertised from many places**; routers deliver to the nearest. Benefits: speed, reliability, **DDoS resilience**.","CDN, 14 to 17");
+d(14,"HTTP caching","Cache-Control and Expires headers; **conditional GET** returns **304 Not Modified** if unchanged.","CDN, 2, 3");
+d(14,"CloudFront","Set up an **origin** (S3 bucket or HTTP server), create a **distribution** (gets a domain name); config pushed to **edge locations**. DNS sends the request to the best edge location: **cache hit** returns at once; **miss** fetches from origin, forwards from the first byte, and caches it.","CDN, 22 to 26");
+q(14,"Describe how CloudFront delivers content to a user.","- User request → DNS routes to the **nearest edge location**\n- **Cache hit**: served immediately\n- **Miss**: fetched from the origin (S3/HTTP server), sent on as the first byte arrives, cached for next time","CDN, 22 to 26");
+
+/* ---------- app ---------- */
+const $=s=>document.getElementById(s);
+const key=c=>c.c+"|"+c.t+"|"+c.f;
+let missed=new Set();
+try{missed=new Set(JSON.parse(localStorage.getItem("cc1-missed")||"[]"))}catch(e){}
+const save=()=>{try{localStorage.setItem("cc1-missed",JSON.stringify([...missed]))}catch(e){}};
+const st={chunk:"all",type:"all",samp:false,miss:false,shuf:false};
+let deck=[],pos=0,open=false,got=0,mis=0,hist=[];
+
+const sel=$("chunk");
+sel.innerHTML=`<option value="all">All topics (${C.length} cards)</option>`+CH.slice(1).map((n,i)=>`<option value="${i+1}">${i+1}. ${n} (${C.filter(c=>c.c===i+1).length})</option>`).join("");
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function fmt(s){
+  const b=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  let out="",ul=false;
+  for(const l of s.split("\n")){
+    if(l.startsWith("- ")){if(!ul){out+="<ul>";ul=true}out+="<li>"+b(l.slice(2))+"</li>"}
+    else{if(ul){out+="</ul>";ul=false}out+="<p>"+b(l)+"</p>"}
+  }
+  return out+(ul?"</ul>":"");
+}
+function build(){
+  deck=C.filter(c=>(st.chunk==="all"||c.c==+st.chunk)&&(st.type==="all"||c.t===st.type)&&(!st.samp||c.s)&&(!st.miss||missed.has(key(c))));
+  if(st.shuf){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}}
+  pos=0;open=false;got=0;mis=0;hist=[];render();
+}
+function render(){
+  $("f-miss").textContent=`Missed (${missed.size})`;
+  const card=$("card"),dock=$("dock");
+  $("bar").style.width=deck.length?(pos/deck.length*100)+"%":"0";
+  if(!deck.length){
+    card.className="card done";
+    card.innerHTML=`<p>${st.miss?"No missed cards. Nice.":"No cards match these filters."}</p>`;
+    dock.innerHTML="";$("count").textContent="0 cards";return;
+  }
+  if(pos>=deck.length){
+    card.className="card done";
+    card.innerHTML=`<div class="big">${got} / ${deck.length}</div><p>Got ${got}, missed ${mis} this round.</p><div class="row">${missed.size?`<button class="pri" id="redo">Go over missed (${missed.size})</button>`:""}<button id="again">Restart this set</button></div>`;
+    dock.innerHTML="";$("count").textContent="Round done";
+    $("again").onclick=build;
+    if($("redo"))$("redo").onclick=()=>{setF("miss",true);st.samp=false;$("f-samp").setAttribute("aria-pressed","false");st.chunk="all";sel.value="all";build()};
+    return;
+  }
+  const c=deck[pos];
+  $("count").textContent=`${pos+1} / ${deck.length}`;
+  const tag=c.s?`<span class="tag s">Sample question</span>`:c.t==="q"?`<span class="tag q">Exam question</span>`:`<span class="tag">Definition</span>`;
+  const prompt=c.t==="d"?c.f:c.f;
+  card.className="card"+(open?" open":"");
+  card.innerHTML=`<div class="meta">${tag}<span>${c.c}. ${esc(CH[c.c])}</span></div>
+  <p class="front">${esc(prompt)}</p>
+  ${open?`<div class="back">${fmt(c.b)}<div class="ref">${esc(c.r)}</div></div>`:`<div class="hint">${c.t==="d"?"Say the definition out loud, then tap.":"Answer in keywords, then tap."}</div>`}`;
+  dock.innerHTML=`<button class="back-btn" id="prev" aria-label="Previous card">←</button>`+(open?`<button class="miss" id="bmiss">Missed it</button><button class="got" id="bgot">Got it</button>`:`<button class="show" id="bshow">Show answer</button>`);
+  $("prev").onclick=prev;
+  if(open){$("bmiss").onclick=()=>mark(false);$("bgot").onclick=()=>mark(true)}else $("bshow").onclick=reveal;
+}
+function reveal(){if(pos<deck.length&&!open){open=true;render()}}
+function mark(ok){
+  const c=deck[pos],k=key(c);
+  hist.push({pos,ok,had:missed.has(k)});
+  if(ok){got++;missed.delete(k)}else{mis++;missed.add(k)}
+  save();pos++;open=false;render();window.scrollTo({top:0});
+}
+function prev(){
+  if(!hist.length)return;
+  const h=hist.pop();const k=key(deck[h.pos]);
+  if(h.ok)got--;else mis--;
+  if(h.had)missed.add(k);else missed.delete(k);
+  save();pos=h.pos;open=false;render();
+}
+$("card").onclick=reveal;
+function setF(n,v){st[n]=v;$("f-"+n).setAttribute("aria-pressed",String(v))}
+sel.onchange=()=>{st.chunk=sel.value;build()};
+["all","d","q"].forEach(t=>$("t-"+t).onclick=()=>{st.type=t;["all","d","q"].forEach(x=>$("t-"+x).setAttribute("aria-pressed",String(x===t)));build()});
+$("f-samp").onclick=()=>{setF("samp",!st.samp);build()};
+$("f-miss").onclick=()=>{setF("miss",!st.miss);build()};
+$("f-shuf").onclick=()=>{setF("shuf",!st.shuf);build()};
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="SELECT")return;
+  if(e.key===" "||e.key==="Enter"){e.preventDefault();open?mark(true):reveal()}
+  else if(e.key==="1"&&open)mark(false);
+  else if(e.key==="2"&&open)mark(true);
+  else if(e.key==="ArrowLeft")prev();
+});
+build();
+</script>
